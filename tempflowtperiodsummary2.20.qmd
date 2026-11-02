@@ -1,0 +1,303 @@
+---
+title: "2.20 Flowtemp summary"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Packages
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(patchwork)
+```
+
+Files
+
+```{r}
+LSPC<- read.csv("LSPC_flow.csv")
+clean_temp<- read.csv("SLRR_cleaned_2.4.26.csv")
+unclean_temp<- read.csv("ALL_2.02_RAW_SLRR_temp_data.csv")
+site_subbasin<- read.csv("loggerjoin(in) (1).csv")
+
+LSPC$Date <- as.Date(LSPC$Date)
+LSPC$Year<- format(as.Date(LSPC$Date, format= "m%/%d/%Y"), "%Y")
+
+clean_temp$Date <- as.Date(clean_temp$Date)
+
+unclean_temp$Date <- as.Date(unclean_temp$Date)
+
+site_subbasin<- site_subbasin%>%
+  rename(Site= SiteName)
+
+head(LSPC)
+
+siteflow<- LSPC%>%
+  select(-X)%>%
+  left_join(site_subbasin, by= ("Subbasin"))%>%
+  relocate(Site, .after=1)
+```
+
+Flow temporal summary
+
+```{r}
+flow_sum<- LSPC%>%
+  group_by(Subbasin, Year)%>%
+  count()%>%
+  rename(days_recorded= n)
+  
+flow_summary<- pivot_wider(flow_sum, names_from= Year, values_from= days_recorded)
+
+write.csv(flow_summary, "flowtemporalsum.csv", row.names=FALSE)
+
+#filter for missing years
+filtered_sum<- flow_summary%>%
+  filter(if_any(everything(), ~is.na(.) | . <365))
+
+write.csv(filtered_sum, "missing_years_subbasins.csv", row.names= FALSE)
+
+#date periods
+date_summary<- LSPC%>%
+  group_by(Subbasin, Year)%>%
+  summarise(
+    start_date= min(Date),
+    end_date= max(Date),
+    .groups="drop"
+  )
+
+date_summary2<- date_summary%>%
+  mutate(period= paste0(start_date, "/", end_date))
+
+wide_date<- date_summary2%>%
+  select(-start_date, -end_date)%>%
+  pivot_wider(
+    names_from= Year,
+    values_from= period
+  )
+
+filtered_wide_date<- wide_date%>%
+  filter(if_any(everything(), ~is.na(.)))
+
+write.csv(filtered_wide_date, "missing_dates_subbasins.csv", row.names= FALSE)
+```
+
+```{r}
+flow_periods <- LSPC %>%
+ arrange(Subbasin, Date) %>%
+ mutate(
+   gap = Date - lag(Date),
+   new_period = ifelse(is.na(gap) | gap > 1, 1, 0)
+ ) %>%
+ group_by(Subbasin, Year) %>%
+ mutate(period_id = cumsum(new_period)) %>%
+ ungroup()
+
+flowsum3 <- flow_periods %>%
+ group_by(Subbasin, Year, period_id) %>%
+ summarise(
+   start_date = min(Date),
+   end_date   = max(Date),
+   .groups = "drop"
+ ) %>%
+ mutate(period = paste0(start_date, " - ", end_date))
+
+
+flowsummary_collapsed <- flowsum3 %>%
+ group_by(Subbasin, Year) %>%
+ summarise(
+   period = paste(period, collapse = "; "),
+   .groups = "drop"
+ )
+
+flowsum_wide<- pivot_wider(flowsummary_collapsed, names_from= Year, values_from= period)
+
+flowsum_wide2<- flowsum_wide%>%
+  left_join(site_subbasin, by = ("Subbasin"))%>%
+  relocate(Site, .after=1)
+
+write.csv(flowsum_wide2, "ALLflow_temporal.csv", row.names= FALSE)
+
+filteredflowy_sum2<- flowsum_wide2%>%
+  filter(if_any(-c(Subbasin, Site), is.na))
+
+write.csv(filteredflowy_sum2, "missingflow_temporal.csv", row.names= FALSE)
+
+```
+
+Temp temporal summary
+
+```{r}
+temp_sum<- clean_temp%>%
+  group_by(Site, Year)%>%
+  summarise(days_recorded = n_distinct(Date), .groups="drop")
+
+temp_summary<- pivot_wider(temp_sum, names_from= Year, values_from= days_recorded)
+
+write.csv(temp_summary, "temptemporalsum.csv", row.names=FALSE)
+
+#filter for missing years
+filteredtemp_sum<- temp_summary%>%
+  filter(if_any(everything(), ~is.na(.) | . <365))
+
+write.csv(filteredtemp_sum, "missing_years_sitetemp.csv", row.names= FALSE)
+
+#date periods
+str(clean_temp)
+```
+
+```{r}
+unclean_temp$Year<- format(as.Date(unclean_temp$Date, format= "m%/%d/%Y"), "%Y")
+  
+  
+df_periods <- unclean_temp %>%
+ arrange(Site, Date) %>%
+ mutate(
+   gap = Date - lag(Date),
+   new_period = ifelse(is.na(gap) | gap > 1, 1, 0)
+ ) %>%
+ group_by(Site, Year) %>%
+ mutate(period_id = cumsum(new_period)) %>%
+ ungroup()
+
+tempsum3 <- df_periods %>%
+ group_by(Site, Year, period_id) %>%
+ summarise(
+   start_date = min(Date),
+   end_date   = max(Date),
+   .groups = "drop"
+ ) %>%
+ mutate(period = paste0(start_date, " - ", end_date))%>%
+  select(-start_date, -end_date)
+
+#adding wet_period
+wet_temporal<- read.csv("flowtemp_periods.csv")
+
+wet_temporal<- wet_temporal%>%
+  rename(wet_temp=period_temp)
+
+summary_collapsed <- tempsum3 %>%
+ group_by(Site, Year) %>%
+ summarise(
+   period = paste(period, collapse = "; "),
+   .groups = "drop"
+ )
+
+temp_sum4<- tempsum3%>%
+  arrange(Year)%>%
+  pivot_wider(names_from= Year, values_from= period)
+
+temp_sum4<- temp_sum4%>%
+  select(-period_id)
+
+write.csv(temp_sum4, "uncleanedtemperature_temporaldata.csv", row.names=FALSE)
+```
+
+Join subbasin and sites and years
+
+```{r}
+site_subbasin<- site_subbasin%>%
+  select(-COMID)
+
+#site_subbasin<- site_subbasin%>%
+  #rename(Site= SiteName)
+
+tempsub<- temp_sum4%>%
+  left_join(site_subbasin, by = ("Site"))
+
+tempsub2<- tempsub%>%
+  relocate(Subbasin, .after=1)
+
+tempsub2<- tempsub2%>%
+  filter(!is.na(Subbasin))
+
+#longer data
+tempsub<- tempsum3%>%
+  left_join(site_subbasin, by = ("Site"))
+
+tempsub2<- tempsub%>%
+  relocate(Subbasin, .after=1)
+
+tempsub2<- tempsub2%>%
+  filter(!is.na(Subbasin))%>%
+  select(-period_id)%>%
+  rename(period_temp=period)
+
+#adding wet_period
+wet_temporal<- read.csv("flowtemp_periods.csv")
+
+wet_temporal<- wet_temporal%>%
+  rename(wet_temp=period_temp)%>%
+  select(Subbasin, Site, Year, wet_temp)
+
+wet_temporal<- wet_temporal%>%
+  select(Subbasin, Site, Year, wet_temp)
+#join flow and site
+
+flowsum4<- flowsum3%>%
+  rename(period_flow=period)%>%
+  select(-period_id, -start_date, -end_date)
+
+#long flow
+
+flowsum5<- flowsum4%>%
+  left_join(site_subbasin, by = ("Subbasin"))
+
+flowsum5<- flowsum5%>%
+  relocate(Site, .after=1)
+
+flowsite<- flowsum5%>%
+  filter(!is.na(Site))
+
+tempsub2$Year<- as.character(tempsub2$Year)
+  
+flowtemp_temporalALL<- flowsite%>%
+  merge(tempsub2, by = c("Subbasin", "Site", "Year"), all=TRUE)%>%
+  merge(wet_temporal, by = c("Subbasin", "Site", "Year"), all=TRUE)
+
+write.csv(flowtemp_temporalALL, "flowtemp_periodsALL.csv", row.names= FALSE)
+
+#only overlapping years
+flowtemp_overlap<- flowtemp_temporal%>%
+  filter(!is.na(period_temp))%>%
+  filter(!is.na(period_flow))
+
+write.csv(flowtemp_overlap, "flowtemp_overlap.csv", row.names=FALSE)
+```
+
+Tempflow temporal summary
+
+```{r}
+summary_cov <- flowtemp_temporal %>%
+ mutate(
+   flow_available = !is.na(period_flow),
+   temp_available = !is.na(period_temp)
+ ) %>%
+ group_by(Subbasin, Site, Year) %>%
+ summarise(
+   flow_available = any(flow_available),
+   temp_available = any(temp_available),
+   .groups = "drop"
+ ) %>%
+ mutate(
+   coverage = case_when(
+     flow_available & temp_available ~ "Both",
+     flow_available & !temp_available ~ "Flow only",
+     !flow_available & temp_available ~ "Temp only",
+     TRUE ~ "Neither"
+   )
+ )
+
+summary_coverage<- summary_cov%>%
+  select(Subbasin, Site, Year, coverage)%>%
+  pivot_wider(names_from= Year, values_from= coverage)%>%
+   mutate(across(everything(), ~replace_na(., "Neither")))
+
+write.csv(summary_coverage, "coverage_summary.csv", row.names=FALSE)
+```

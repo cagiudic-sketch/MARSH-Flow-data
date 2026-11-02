@@ -1,0 +1,179 @@
+---
+title: "Salinity prelim"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(ggnewscale)
+library(ggplot2)
+library(patchwork)
+library(lubridate)
+```
+
+Lower SDC
+
+```{r}
+UNB_S5_bottom_21797580<- read.csv("SC_UNB_S5BOTTOM_17JUN26-14AUG26_21797580 (1).csv")
+
+
+UNB_S5_bottom_21797580$DateTime <- as.POSIXct(UNB_S5_bottom_21797580$DateTime, format = "%m/%d/%y %H:%M")
+
+UNB_S5_bottom_21797580$Date<- as.Date(UNB_S5_bottom_21797580$DateTime, format = "%m/%d/%y")
+
+UNB_S5_bottom_21797580<- UNB_S5_bottom_21797580 |> 
+  rename(Conductivity= High.Range.μS.cm)
+
+UNB_S5_bottom_21797580$site<- "Lower"
+```
+
+Mid SDC
+
+```{r}
+SC_UNB_S6Bottom_21797579 <- read.csv("SC_UNB_S6Bottom_17Jun26-14Aug26_21797579.csv")
+
+SC_UNB_S6Bottom_21797579$DateTime <- as.POSIXct(SC_UNB_S6Bottom_21797579$DateTime, format = "%m/%d/%y %H:%M")
+
+SC_UNB_S6Bottom_21797579$Date<- as.Date(SC_UNB_S6Bottom_21797579$DateTime, format = "%m/%d/%y")
+
+SC_UNB_S6Bottom_21797579$site<- "Mid"
+
+```
+
+Upper SDC
+
+```{r}
+
+#surface
+SC_UNB_S7_21791075 <- read.csv("SC_UNB_S7_17Jun26-14Aug26_21791075 (1).csv")
+
+SC_UNB_S7_21791075$DateTime <- as.POSIXct(SC_UNB_S7_21791075$DateTime, format = "%m/%d/%y %H:%M")
+
+SC_UNB_S7_21791075$Date<- as.Date(SC_UNB_S7_21791075$DateTime, format = "%m/%d/%y")
+
+
+#bottom
+SC_UNB_S7BOTTOM_21797576 <- read.csv("SC_UNB_S7BOTTOM_17Jun26-14Jun26_21797576 (1).csv")
+
+SC_UNB_S7BOTTOM_21797576$DateTime <- as.POSIXct(SC_UNB_S7BOTTOM_21797576$DateTime, format = "%m/%d/%y %H:%M")
+
+SC_UNB_S7BOTTOM_21797576$Date<- as.Date(SC_UNB_S7BOTTOM_21797576$DateTime, format = "%m/%d/%y")
+
+SC_UNB_S7_21791075$site<- "UpperS"
+
+SC_UNB_S7BOTTOM_21797576$site<- "UpperB"
+
+```
+
+Bind rows
+
+```{r}
+
+sal_all<- bind_rows(SC_UNB_S7BOTTOM_21797576, SC_UNB_S7_21791075, SC_UNB_S6Bottom_21797579, UNB_S5_bottom_21797580) |> 
+  select(DateTime, Conductivity, Temp.F, Date, site)
+```
+
+Timeseries graph
+
+```{r}
+p_salinity <- ggplot(sal_all, aes(x = Date)) +
+    geom_line(
+      aes(y = Conductivity),
+      linewidth = 0.5,
+      alpha = 0.8
+    ) +
+    labs(
+      x = "Date",                             
+      y = "Conductivity (μS/cm)",
+      title = "Daily Conductivity in San Diego Creek"
+    ) +
+   scale_x_date(
+      date_labels = "%m/%d/%y",             
+      date_breaks = "2 weeks",
+      expand = c(0, 0)
+    ) +
+    theme_bw() +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.title.y = element_text(size = 10.5),
+      text = element_text(family = "Helvetica")
+    ) +
+  facet_wrap(~site)
+ 
+p_salinity
+```
+
+```{r}
+make_sal <- function(df, site_name) {
+
+  p_salinity <- ggplot(UNB_S4_21797578, aes(x = Date)) +
+    geom_line(
+      aes(y = Conductivity),
+      linewidth = 0.5,
+      alpha = 0.8
+    ) +
+    labs(
+      y = "Conductivity (μS/cm)",
+      title = ("Daily Conductivity in San Diego Creek")
+    ) +
+    theme_bw() +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.text.x = element_blank(),
+      axis.title.x = element_blank(),
+      axis.title.y= element_text(size=10.5),
+      text = element_text(family = "Helvetica")
+    )
+  
+  p_salinity
+    
+  p_temperature <- ggplot(UNB_S4_21797578, aes(x = Date)) +
+    geom_line(
+      aes(y = Temp.F),
+      linewidth = 0.5
+    ) +
+
+    scale_x_date(
+      date_labels = "%b %Y",
+      date_breaks = "1 month",
+      expand = c(0, 0)
+    ) +
+    labs(
+      x = "Month Year",
+      y = "Temperature (Farenheit)"
+    ) +
+    theme_bw() +
+    theme(
+      axis.text.x = element_text(angle = 60, hjust = 1),
+      axis.title.y= element_text(size=10.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      text = element_text(family = "Helvetica")
+    )
+
+  p_salinity / p_temperature + plot_layout(heights = c(2, 1))
+}
+
+plot<- imap(site_list, make_flow)
+
+plot
+```
