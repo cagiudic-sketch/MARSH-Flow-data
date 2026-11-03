@@ -84,6 +84,8 @@ Bind rows
 
 sal_all<- bind_rows(SC_UNB_S7BOTTOM_21797576, SC_UNB_S7_21791075, SC_UNB_S6Bottom_21797579, UNB_S5_bottom_21797580) |> 
   select(DateTime, Conductivity, Temp.F, Date, site)
+
+write.csv(sal_all, "raw_salinityJunAug26.csv", row.names=FALSE)
 ```
 
 Timeseries graph

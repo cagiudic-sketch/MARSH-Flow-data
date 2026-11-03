@@ -13,6 +13,8 @@ Quarto enables you to weave together content and executable code into a finished
 When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
 
 ```{r}
+install.packages("rtide")
+
 library(dplyr)
 library(tidyverse)
 library(ggplot2)
@@ -23,6 +25,8 @@ library(ggplot2)
 library(patchwork)
 library(lubridate)
 library(readxl)
+library(tibble)
+library(rtide)
 ```
 
 Import Data
@@ -35,6 +39,7 @@ SD_levels_historic<- read.csv("SANDIEGO_CAMPUS 2.csv")
 all_rainfall <- read_csv("data.csv")
 
 all_rainfall$Date <- as.POSIXct(all_rainfall$Date , format = "%m/%d/%y")
+
 
 
 #rename rows
@@ -57,10 +62,19 @@ SDC_recent_data<- SANDIEGO_CAMPUS_recent |>
   select(Year, Date, Date_Time, Rainfall, Rainfall.quality, Raw_Level, Raw.level.quality, Discharge_cfs, Discharge.quality) |> 
   select(-Rainfall, -Rainfall.quality)
 
+write.csv(SANDIEGO_CAMPUS_recent, "recent_level_disch.csv", row.names=FALSE)
+
 Key<- SANDIEGO_CAMPUS_recent[1:14, ]
 
 Key<- Key |> 
   select(Comments)
+
+```
+
+Import tide data
+
+```{r}
+
 
 ```
 
@@ -176,6 +190,49 @@ IRWD
 ```
 
 Salinity
+
+```{r}
+
+
+```
+
+Import tide data
+
+```{r}
+#install.packages("rtide", dependencies = TRUE)
+#install.packages("pak")
+#pak::pak("millerlp/rtide")
+library(rtide)
+
+
+
+newport_recent_tides <- rtide::tide_height(
+  "Newport Bay Entrance, Corona del Mar",
+  from = as.Date("2019-01-01"), to = as.Date("2026-11-03"),
+  minutes = 10L, tz = "America/Los_Angeles"
+)
+
+#minutes=60L
+```
+
+Test tide graph
+
+```{r}
+ggplot(data = newport_recent_tides, aes(x = DateTime, y = TideHeight)) +
+  geom_line() +
+  scale_x_datetime(
+    name = "Date",
+    labels = date_format("%d %b %Y", tz = "America/Los_Angeles")
+  ) +
+  scale_y_continuous(name = "Tide Height (m)") +
+  ggtitle("Newport")
+```
+
+```{r}
+write.csv(newport_recent_tides, "newport_tides2019_2026.csv", row.names=FALSE)
+```
+
+Import recent discharge/level data
 
 ```{r}
 
