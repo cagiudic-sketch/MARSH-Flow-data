@@ -1,0 +1,58 @@
+---
+title: "Flow graph"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+
+```
+
+You can add options to executable code like this
+
+```{r}
+meta_flows<- read.csv("site_flows.csv")
+
+```
+
+```{r}
+
+date_breaks<- unique(as.Date(cut(meta_flows$Date, breaks= "month")))
+
+custom_labels<- format(date_breaks, "%b %Y")
+
+meta_flows$Date<- as.Date(meta_flows$Date)
+
+ggplot(meta_flows, aes(x = Date, y = flow_cfs))+
+  geom_rect(
+    data = meta_flows,
+    aes(xmin = Date - 0.5, xmax = Date +0.5, ymin =0, ymax = flow_cfs, fill = flow_cfs),
+    alpha = 0.2,
+    inherit.aes = FALSE
+  ) +
+  geom_line(size = 1) +
+  theme_classic()+
+    theme(
+   axis.text.x = element_text(angle = 80, hjust = 1, size = 7)) +
+    labs(
+  title = ("Daily flow Recorded in SLLR"),
+  x = "Date",
+  y = "Temperature (°C)")
+```
+
+```{r}
+ggplot(meta_flows, aes(x= Date, y=flow_cfs))+
+  geom_line(color="blue")
+```

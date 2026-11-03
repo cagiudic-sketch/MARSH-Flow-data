@@ -1,0 +1,183 @@
+---
+title: "SDC Flow data cleaning"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(ggnewscale)
+library(ggplot2)
+library(patchwork)
+library(lubridate)
+library(readxl)
+```
+
+Import Data
+
+```{r}
+SANDIEGO_CAMPUS_recent <- read.csv("SANDIEGO_CAMPUS.csv")
+
+SD_levels_historic<- read.csv("SANDIEGO_CAMPUS 2.csv")
+
+all_rainfall <- read_csv("data.csv")
+
+all_rainfall$Date <- as.POSIXct(all_rainfall$Date , format = "%m/%d/%y")
+
+
+#rename rows
+SANDIEGO_CAMPUS_recent<- SANDIEGO_CAMPUS_recent |> 
+  rename(Date_Time= Date.and.time) |> 
+  rename(Rainfall=Rainfall..in...ALERT.transmitted) |> 
+  rename(Raw_Level= Raw.Level..ft..ALERT.transmitted) |> 
+  rename(Discharge_cfs= Discharge..cfs..ALERT.transmitted)
+
+#change date time column to datetime object
+
+SANDIEGO_CAMPUS_recent$Date_Time <- as.POSIXct(SANDIEGO_CAMPUS_recent$Date_Time, format = "%m/%d/%y %H:%M")
+
+SANDIEGO_CAMPUS_recent$Date<- as.Date(SANDIEGO_CAMPUS_recent$Date_Time)
+
+SANDIEGO_CAMPUS_recent<- SANDIEGO_CAMPUS_recent |> 
+  mutate(Year = year(Date))
+
+SDC_recent_data<- SANDIEGO_CAMPUS_recent |> 
+  select(Year, Date, Date_Time, Rainfall, Rainfall.quality, Raw_Level, Raw.level.quality, Discharge_cfs, Discharge.quality) |> 
+  select(-Rainfall, -Rainfall.quality)
+
+Key<- SANDIEGO_CAMPUS_recent[1:14, ]
+
+Key<- Key |> 
+  select(Comments)
+
+```
+
+All-time SDC level and discharge
+
+```{r}
+
+#discharge is cfs, level is ft
+SDC_hist_level_disch <- read.csv("SANDIEGO_CAMPUS hist.csv")
+
+SDC_hist_level_disch<- SDC_hist_level_disch |> 
+  rename(Discharge_daily_cfs= Discharge_daily)
+
+#change date time column to datetime object
+
+SDC_hist_level_disch$Date<- as.POSIXct(SDC_hist_level_disch$Date, format = "%m/%d/%y %H:%M")
+
+
+SDC_hist_level_disch<- SDC_hist_level_disch |> 
+  mutate(Year = year(Date)) 
+  
+
+#pivot longer to stack all flow levels
+SD_levels_long <- SD_levels_historic %>%
+  rename(
+    Raw_level = Raw_level_ft,
+    Raw_quality = Lvl_quality
+  ) %>%
+  pivot_longer(
+    cols = c(Raw_level, Alert_level,
+             Raw_quality, Alert_quality),
+    names_to = c("Type", ".value"),
+    names_pattern = "(Raw|Alert)_(.*)"
+  ) |> 
+  select(-Comments)
+
+SD_levels_long_hist<- SD_levels_long |> 
+  mutate(Month = month(Date, label = TRUE, abbr = TRUE)) |> 
+  relocate(Month, .after = Date)
+
+```
+
+Sample graph
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+SD_levels_long_hist <- SD_levels_long_hist %>%
+  mutate(
+    Month = factor(
+      Month,
+      levels = month.abb,
+      ordered = TRUE
+    )
+  )
+
+ggplot(SD_levels_long_hist, aes(
+  x = Month,
+  y = level,
+  group = Year,
+  color = factor(Year)
+)) +
+  geom_line(
+    linewidth = 0.5,
+    alpha = 0.8
+  ) +
+  labs(
+    x = "Month",
+    y = "Water Level (ft)",
+    color = "Year",
+    title = "Daily Water Level in San Diego Creek"
+  ) +
+  scale_x_discrete(
+    drop = FALSE
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+Don't remove NAs for timeseries analysis (important to keep temporal scale)
+
+Cleaning data
+
+OCPW
+
+```{r}
+#already clean
+
+write.csv(SDC_hist_level_disch, "OCPW_historicaldata.csv", row.names= FALSE)
+
+write.csv(SD_levels_long_hist, "OCPW_alltime_level.csv", row.names= FALSE)
+
+#airport rain data
+write.csv(all_rainfall, "Rainfall_alltime.csv", row.names=FALSE)
+```
+
+IRWD
+
+```{r}
+
+#"water intake" is the amount of water taken into the marsh
+#total input each year
+
+
+```
+
+Salinity
+
+```{r}
+
+
+```
