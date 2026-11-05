@@ -1,0 +1,40 @@
+---
+title: "CreekSal"
+format: html
+---
+
+Library
+
+```{r}
+
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(ggnewscale)
+library(ggplot2)
+library(patchwork)
+library(lubridate)
+library(readxl)
+
+
+```
+
+Import salinity and tide data
+
+```{r}
+
+salinity_all<- read.csv("raw_salinityJunAug26.csv")
+
+newport_recent_tides
+```
+
+Clean salinity data
+
+```{r}
+#remove maintenance times Aug 14
+salinity_all
+
+#convert to ms/cm
+```
