@@ -1,0 +1,291 @@
+---
+title: "OCPW_level"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(ggnewscale)
+library(ggplot2)
+library(patchwork)
+library(lubridate)
+library(readxl)
+```
+
+Import rainfall and level data
+
+```{r}
+all_rainfall
+
+SD_levels_historic
+
+save.image(file = "SDC.RData")
+
+```
+
+Clean
+
+```{r}
+SD_levels_all<- SD_levels_historic|> 
+  select(Date, Year, Raw_level_ft, Alert_level)
+
+ggplot(data = SD_levels_long_hist, aes(x = level)) +
+  geom_histogram() +
+  theme_minimal()+
+  facet_wrap(~Type)
+
+```
+
+Insert ALERT data where raw level is missing
+
+```{r}
+#use coalesce
+
+SD_levels_all <- SD_levels_all %>%
+  mutate(Raw_level_ft = coalesce(Raw_level_ft, Alert_level))
+
+ggplot(data = SD_levels_all, aes(x = Raw_level_ft)) +
+  geom_histogram() +
+  theme_minimal()
+```
+
+Join dataset with rainfall
+
+```{r}
+SD_levels_rain<- SD_levels_all |> 
+  left_join(all_rainfall, by= "Date")
+```
+
+Plot level and rain
+
+```{r}
+ p_level <- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+  #geom_point(color = "gray", alpha = 0.6) +    
+  geom_smooth(method = "loess", se = FALSE,  span = 0.3,      
+              color = "darkblue", size = 0.5) + 
+   # geom_line(
+    #  aes(y = Raw_level_ft),
+     # linewidth = 0.5,
+      #alpha = 0.8
+    #) +
+    labs(
+      y = "Raw Creek Level (ft)",
+      title = ("San Diego Creek Level Over Time")
+    ) +
+    theme_bw() +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.text.x = element_blank(),
+      axis.title.x = element_blank(),
+      axis.title.y= element_text(size=10.5),
+      text = element_text(family = "Helvetica")
+    )
+  
+  p_level
+    
+  p_rain <- ggplot(all_rainfall, aes(x = Date, y=Rainfall_inches)) +
+    #geom_point(color = "gray", alpha = 0.6) +      
+  geom_smooth(method = "loess", se = FALSE,       
+              color = "lightblue", size = 0.5) +
+
+    scale_x_date(
+      date_labels = "%Y",
+      date_breaks = "1 year",
+      expand = c(0, 0)
+    ) +
+    labs(
+      x = "Year",
+      y = "Rainfall (inches)"
+    ) +
+    theme_bw() +
+    theme(
+      axis.text.x = element_text(angle = 60, hjust = 1),
+      axis.title.y= element_text(size=10.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      text = element_text(family = "Helvetica")
+    )
+
+  p_level / p_rain + plot_layout(heights = c(2, 1))
+
+
+```
+
+Filter out rain events
+
+```{r}
+#is rain>0 yes/no, filter out dates and create new column with dates for removal (+ buffer time between storms for flow)
+
+SD_levels_norain <- SD_levels_rain |> 
+  filter(Rainfall_inches <= 0 | is.na(Rainfall_inches))
+
+SD_levels_rain_dates<- SD_levels_rain |> 
+  filter(Rainfall_inches>0)
+
+write.csv(SD_levels_rain_dates, "SD_levels_rain_dates.csv", row.names=FALSE)
+```
+
+Calculate average level per month per year
+
+```{r}
+
+SD_levels_monthly <- SD_levels_norain %>%
+  mutate(Month = floor_date(Date, unit = "month")) %>%
+  group_by(Month) %>%
+  summarise(
+    Avg_level_ft = mean(Raw_level_ft, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+SD_rain_monthly <- all_rainfall %>%
+  mutate(Month = floor_date(Date, unit = "month")) %>%
+  group_by(Month) %>%
+  summarise(
+    Avg_rain = mean(Rainfall_inches, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+SD_levels_monthly2 <- SD_levels_rain %>%
+  mutate(Month = floor_date(Date, unit = "month")) %>%
+  group_by(Month) %>%
+  summarise(
+    Avg_level_ft = mean(Raw_level_ft, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+Monthly
+
+```{r}
+#p_monthlevel<- 
+  ggplot(SD_levels_monthly, aes(x = Month, y = Avg_level_ft)) +
+  geom_line(
+    color = "darkblue",
+    linewidth = 0.6
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  ) +
+  labs(
+    x = "Year",
+    y = "Average Monthly Creek Level (ft)",
+    title = "San Diego Creek Level Over Time"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+  p_rain <- ggplot(SD_levels_rain, aes(x = Date, y=Rainfall_inches)) +
+    #geom_point(color = "gray", alpha = 0.6) +      
+  geom_smooth(method = "loess", se = FALSE,       
+              color = "lightblue", size = 0.5, span=0.2) +
+
+    scale_x_date(
+      date_labels = "%Y",
+      date_breaks = "1 year",
+      expand = c(0, 0)
+    ) +
+    labs(
+      x = "Year",
+      y = "Rainfall (inches)"
+    ) +
+    theme_bw() +
+    theme(
+      axis.text.x = element_text(angle = 60, hjust = 1),
+      axis.title.y= element_text(size=10.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      text = element_text(family = "Helvetica")
+    )
+
+  p_monthlevel / p_rain + plot_layout(heights = c(2, 1))
+```
+
+Plot level over time
+
+```{r}
+
+ggplot(SD_levels_norain, aes(x = Date, y = Raw_level_ft)) +
+  geom_smooth(method = NULL, se = FALSE,       
+              color = "darkblue", size = 0.5) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  ) +
+  labs(
+    x = "Year",
+    y = "Raw Creek Level (ft)",
+    title = "San Diego Creek Level Over Time"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+```
+
+Think about what events happened 1999, 2000, major data gaps?
+
+Best fit line
+
+```{r}
+ggplot(SD_levels_norain, aes(x = Date, y = Raw_level_ft)) +
+  geom_smooth(method = NULL, se = FALSE,       
+              color = "darkblue", size = 0.5) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  ) +
+  labs(
+    x = "Year",
+    y = "Raw Creek Level (ft)",
+    title = "San Diego Creek Level Over Time"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+#what happened in 1995?
+#explore events in major peaks and valleys
+#difficult to land a conclusion since creek is significantly altered. Can we find unaltered/modeled flow values?
+```
+
+Summarize by season and facet_wrap season of each year (include rain)
+
+```{r}
+
+```
