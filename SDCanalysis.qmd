@@ -1,0 +1,354 @@
+---
+title: "SDC level and salinity 11.9"
+format: html
+editor: visual
+---
+
+## Import
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(ggnewscale)
+library(ggplot2)
+library(patchwork)
+library(lubridate)
+library(readxl)
+#install.packages("weathermetrics")
+library(weathermetrics)
+```
+
+Import files
+
+```{r}
+all_rainfall
+
+SD_levels_historic
+
+save.image(file = "SDC.RData")
+
+newport_tides_recent<- read.csv("newport_tides2019_2026.csv")
+
+head(newport_tides_recent)
+newport_tides_recent$DateTime <- as.POSIXct(newport_tides_recent$DateTime, format = "%Y-%m-%d %H:%M:%S")
+```
+
+Clean
+
+```{r}
+SD_levels_all<- SD_levels_historic|> 
+  select(Date, Year, Raw_level_ft, Alert_level)
+
+ggplot(data = SD_levels_long_hist, aes(x = level)) +
+  geom_histogram() +
+  theme_minimal()+
+  facet_wrap(~Type)
+
+```
+
+Insert ALERT data where raw level is missing
+
+```{r}
+#use coalesce
+
+SD_levels_all <- SD_levels_all %>%
+  mutate(Raw_level_ft = coalesce(Raw_level_ft, Alert_level))
+
+ggplot(data = SD_levels_all, aes(x = Raw_level_ft)) +
+  geom_histogram() +
+  theme_minimal()
+```
+
+Join dataset with rainfall
+
+```{r}
+SD_levels_rain<- SD_levels_all |> 
+  left_join(all_rainfall, by= "Date")
+```
+
+#### SDC Level Plot with Rain events
+
+```{r}
+
+#write.csv(SD_levels_rain, "SD_levels_rain.csv", row.names=FALSE)
+head(SD_levels_rain)
+          
+#campus dr sensor with rain included
+campus_rainlevel<- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+  geom_line(color = "darkblue", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Water Level Over Time",
+    y = "Water Level (ft)"
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Daily Creek Level (ft)",
+    title = ("San Diego Creek Level and Rainfall Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+p_rain<- ggplot(SD_levels_rain, aes(x = Date, y=Rainfall_inches)) +
+  geom_line(color = "steelblue", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  theme_linedraw()+
+  labs(
+    x= "Year",
+    y = "Rainfall (inches)",
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1, size=8),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+  campus_rainlevel / p_rain + plot_layout(heights = c(2, 1))
+  
+  #add lines for wet years?
+```
+
+Filter out rain events
+
+```{r}
+#is rain>0 yes/no, filter out dates and create new column with dates for removal (+ buffer time between storms for flow)
+
+SD_levels_norain <- SD_levels_rain |> 
+  filter(Rainfall_inches <= 0 | is.na(Rainfall_inches))
+
+SD_levels_rain_dates<- SD_levels_rain |> 
+  filter(Rainfall_inches>0)
+
+write.csv(SD_levels_rain_dates, "SD_levels_rain_dates.csv", row.names=FALSE)
+```
+
+#### SDC Level Plot without Rain events
+
+```{r}
+campus_plot<- ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
+  geom_line(color = "steelblue", linewidth = 0.5) +
+  #geom_point(color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Water Level Over Time",
+    x = "Date",
+    y = "Water Level (ft)"
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Daily Raw Creek Level (ft)",
+    title = ("San Diego Creek Level Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1, size=8),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+campus_plot
+```
+
+1970s-1980s– built pipe from SDC into marsh
+
+1996- HOAG mitigation project (freshwater wetland creation)
+
+1999– Creation of UCI's 11 ponds, phase 1 of marsh enhancement, IRWD stopped releasing water through the ponds
+
+2000– 90 acre-ft of water was pumped from the creek, with more acre-ft to follow
+
+2009- roads were constructed in the marsh
+
+2015-- Significant drop in water levels from the creek, not able to pump upwards in elevation, only pumped during storm flows
+
+2016-2017- No pumping– creek was too dry causing die-offs in the marsh
+
+2018-- Secure IRWD as source of water
+
+Present day– pumping from IRWD out of the creek, into their ponds then back into ours. Minimal direct pumping from SDC (check Basin 1 reports)
+
+#### Creek Salinity Analysis
+
+Import data
+
+```{r}
+salinity_all<- read.csv("raw_salinityJunAug26.csv")
+
+newport_recent_tides
+```
+
+Convert conductivity to ms/cm
+
+```{r}
+salinity_all$cond_ms<- salinity_all$Conductivity/1000
+
+salinity_all<- salinity_all |> 
+  rename(Cond_uscm= Conductivity,
+         Conductivity_mscm= cond_ms)
+```
+
+Raw conductivity graph
+
+```{r}
+salinity_all$Date<- as.Date(salinity_all$Date)
+  
+head(salinity_all)
+
+salinity_all$DateTime <- as.POSIXct(salinity_all$DateTime, format = "%Y-%m-%d %H:%M:%S")
+
+ggplot(salinity_all, aes(x = DateTime, y=Conductivity_mscm)) +
+  geom_line(color = "#5DA4A6", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Conductivity San Diego Creek, Summer 2026",
+    y = "Conductivity(ms/cm)"
+  ) +
+  theme_linedraw()+
+     scale_x_date(
+      date_labels = "%m/%d/%y",             
+      date_breaks = "2 weeks",
+      expand = c(0, 0)
+    ) +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.title.y = element_text(size = 10.5),
+      text = element_text(family = "Helvetica")
+    ) +
+  facet_wrap(~site)
+```
+
+Convert conductivity to salinity
+
+```{r}
+#first change temperature to celsius
+
+salinity_all$Temp_C<- fahrenheit.to.celsius(salinity_all$Temp.F)
+
+#find equation
+
+salinity_all$salinity<- 
+```
+
+Temperature graph
+
+```{r}
+ggplot(salinity_all, aes(x = DateTime, y=Temp_C)) +
+  geom_line(color = "#F7A292", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Temperature in San Diego Creek, Summer 2026",
+    y = "Temperature (Celsius)"
+  ) +
+  theme_linedraw()+
+     scale_x_date(
+      date_labels = "%m/%d/%y",             
+      date_breaks = "2 weeks",
+      expand = c(0, 0)
+    ) +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.title.y = element_text(size = 10.5),
+      text = element_text(family = "Helvetica")
+    ) +
+  facet_wrap(~site)
+```
+
+Conductivity and tides
+
+```{r}
+
+
+#filter for summer tides
+newport_tides_recent$Date<- as.Date(newport_tides_recent$DateTime)
+
+newport_tides_summer26<- newport_tides_recent |> 
+    mutate(DateTime = force_tz(DateTime, tzone = "UTC")) |> 
+ filter(DateTime >= as.POSIXct("2026-06-17 09:00:00", tz = "UTC") & 
+         DateTime <= as.POSIXct("2026-08-14 08:50:00", tz = "UTC"))
+
+
+```
+
+```{r}
+#create plots
+
+cond_plot_all<- ggplot(salinity_all, aes(x = DateTime, y=Conductivity_mscm)) +
+  geom_line(color = "#5DA4A6", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Conductivity San Diego Creek, Summer 2026",
+    y = "Conductivity(ms/cm)"
+  ) +
+  theme_linedraw()+
+     scale_x_date(
+      date_labels = "%m/%d/%y",             
+      date_breaks = "2 weeks",
+      expand = c(0, 0)
+    ) +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.title.y = element_text(size = 10.5),
+      axis.title.x= element_blank(),
+      text = element_text(family = "Helvetica")
+    ) 
+
+tide_plot<- ggplot(newport_tides_summer26, aes(x = DateTime, y=TideHeight)) +
+  geom_line(color = "darkblue", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Tides Newport Bay",
+    x= "Date",
+    y = "Tide Height (ft)"
+  ) +
+  theme_linedraw()+
+     scale_x_date(
+      date_labels = "%m/%d/%y",             
+      date_breaks = "2 weeks",
+      expand = c(0, 0)
+    ) +
+    theme(
+      legend.position = "right",
+      plot.title = element_text(hjust = 0.5),
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      axis.title.y = element_text(size = 10.5),
+      text = element_text(family = "Helvetica")
+    )
+
+  cond_plot_all / tide_plot + plot_layout(heights = c(2, 1))
+```

@@ -475,17 +475,17 @@ Plot raw data
 
 ```{r}
 #campus
-ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
-  geom_line(color = "steelblue", linewidth = 1) +
-  geom_point(color = "darkblue", size = 1, alpha = 0.5) +
+campus_plot<- ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
+  geom_line(color = "steelblue", linewidth = 0.5) +
+  #geom_point(color = "darkblue", size = 1, alpha = 0.5) +
   labs(
     title = "Water Level Over Time",
     x = "Date",
     y = "Water Level (ft)"
   ) +
-  theme_minimal()+
+  theme_linedraw()+
   labs(
-    y = "Raw Creek Level (ft)",
+    y = "Daily Creek Level (ft)",
     title = ("San Diego Creek Level Over Time (Campus Dr)")
   ) +
   scale_x_date(
@@ -500,6 +500,8 @@ ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
     axis.title.y = element_text(size = 10.5),
     text = element_text(family = "Helvetica")
   )
+
+campus_plot
 ```
 
 ```{r}
@@ -512,7 +514,7 @@ ggplot(culver_levels, aes(x = Date, y=Raw_level_ft)) +
   theme_minimal()+
   labs(
     y = "Raw Creek Level (ft)",
-    x= "Year"
+    x= "Year",
     title = ("San Diego Creek Level Over Time (Culver Dr)")
   ) +
   scale_x_date(
