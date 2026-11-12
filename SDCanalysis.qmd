@@ -17,13 +17,78 @@ library(ggplot2)
 library(patchwork)
 library(lubridate)
 library(readxl)
-#install.packages("weathermetrics")
+install.packages("weathermetrics")
 library(weathermetrics)
 ```
 
-Import files
+### Import/clean salinity data
+
+Lower SDC
 
 ```{r}
+
+UNB_S5_bottom_21797580<- read.csv("SC_UNB_S5BOTTOM_17JUN26-14AUG26_21797580 (1).csv")   
+
+UNB_S5_bottom_21797580$DateTime <- as.POSIXct(UNB_S5_bottom_21797580$DateTime, format = "%m/%d/%y %H:%M")  
+
+UNB_S5_bottom_21797580$Date<- as.Date(UNB_S5_bottom_21797580$DateTime, format = "%m/%d/%y")  
+
+UNB_S5_bottom_21797580<- UNB_S5_bottom_21797580 |>    rename(Conductivity= High.Range.μS.cm)  
+
+UNB_S5_bottom_21797580$site<- "Lower"
+```
+
+Mid SDC
+
+```{r}
+
+SC_UNB_S6Bottom_21797579 <- read.csv("SC_UNB_S6Bottom_17Jun26-14Aug26_21797579.csv")  
+
+SC_UNB_S6Bottom_21797579$DateTime <- as.POSIXct(SC_UNB_S6Bottom_21797579$DateTime, format = "%m/%d/%y %H:%M")  
+
+SC_UNB_S6Bottom_21797579$Date<- as.Date(SC_UNB_S6Bottom_21797579$DateTime, format = "%m/%d/%y")  
+
+SC_UNB_S6Bottom_21797579$site<- "Mid" 
+```
+
+Upper SDC
+
+```{r}
+#surface 
+
+SC_UNB_S7_21791075 <- read.csv("SC_UNB_S7_17Jun26-14Aug26_21791075 (1).csv")  
+
+SC_UNB_S7_21791075$DateTime <- as.POSIXct(SC_UNB_S7_21791075$DateTime, format = "%m/%d/%y %H:%M")  
+
+SC_UNB_S7_21791075$Date<- as.Date(SC_UNB_S7_21791075$DateTime, format = "%m/%d/%y")   #bottom 
+
+SC_UNB_S7BOTTOM_21797576 <- read.csv("SC_UNB_S7BOTTOM_17Jun26-14Jun26_21797576 (1).csv")  
+
+SC_UNB_S7BOTTOM_21797576$DateTime <- as.POSIXct(SC_UNB_S7BOTTOM_21797576$DateTime, format = "%m/%d/%y %H:%M")  
+
+SC_UNB_S7BOTTOM_21797576$Date<- as.Date(SC_UNB_S7BOTTOM_21797576$DateTime, format = "%m/%d/%y") 
+
+SC_UNB_S7_21791075$site<- "UpperS" 
+
+SC_UNB_S7BOTTOM_21797576$site<- "UpperB" 
+```
+
+Bind rows
+
+```{r}
+
+sal_all<- bind_rows(SC_UNB_S7BOTTOM_21797576, SC_UNB_S7_21791075, SC_UNB_S6Bottom_21797579, UNB_S5_bottom_21797580) |>   
+  select(DateTime, Conductivity, Temp.F, Date, site)  
+
+write.csv(sal_all, "raw_salinityJunAug26.csv", row.names=FALSE)
+```
+
+### Import creek level files
+
+```{r}
+
+#SNA rainfall data
+
 all_rainfall
 
 SD_levels_historic
@@ -36,7 +101,7 @@ head(newport_tides_recent)
 newport_tides_recent$DateTime <- as.POSIXct(newport_tides_recent$DateTime, format = "%Y-%m-%d %H:%M:%S")
 ```
 
-Clean
+Clean creek data
 
 ```{r}
 SD_levels_all<- SD_levels_historic|> 
@@ -69,9 +134,36 @@ SD_levels_rain<- SD_levels_all |>
   left_join(all_rainfall, by= "Date")
 ```
 
-#### SDC Level Plot with Rain events
+#### Import Tide Data
+
+Import summer 26 tides
 
 ```{r}
+#library(rtide)    
+
+newport_tide26 <- rtide::tide_height("Newport Bay Entrance, Corona del Mar",   
+  from = as.Date("2026-06-16"), to = as.Date("2026-08-15"),
+  minutes = 15L, 
+  tz = "America/Los_Angeles" ) 
+```
+
+Test tide graph
+
+```{r}
+
+ggplot(data = newport_tide26#, aes(x = DateTime, y = TideHeight)) +   
+  geom_line() +   
+  scale_x_datetime(name = "Date", labels = date_format("%d %b %Y", tz = "America/Los_Angeles")) +   
+  scale_y_continuous(name = "Tide Height (m)") +   ggtitle("Newport")
+```
+
+```{r}
+#write.csv(newport_recent_tides, "newport_tides2019_2026.csv", row.names=FALSE)
+```
+
+#### SDC Level Plot with Rain events
+
+```{r, warning=FALSE}
 
 #write.csv(SD_levels_rain, "SD_levels_rain.csv", row.names=FALSE)
 head(SD_levels_rain)
@@ -84,7 +176,7 @@ campus_rainlevel<- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
     title = "Water Level Over Time",
     y = "Water Level (ft)"
   ) +
-  theme_linedraw()+
+  #theme_minimal()+
   labs(
     y = "Daily Creek Level (ft)",
     title = ("San Diego Creek Level and Rainfall Over Time")
@@ -106,7 +198,7 @@ campus_rainlevel<- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
 p_rain<- ggplot(SD_levels_rain, aes(x = Date, y=Rainfall_inches)) +
   geom_line(color = "steelblue", linewidth = 0.5) +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
-  theme_linedraw()+
+  #theme_minimal()+
   labs(
     x= "Year",
     y = "Rainfall (inches)",
@@ -145,7 +237,7 @@ write.csv(SD_levels_rain_dates, "SD_levels_rain_dates.csv", row.names=FALSE)
 
 #### SDC Level Plot without Rain events
 
-```{r}
+```{r, warning=FALSE}
 campus_plot<- ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
   geom_line(color = "steelblue", linewidth = 0.5) +
   #geom_point(color = "darkblue", size = 1, alpha = 0.5) +
@@ -167,9 +259,10 @@ campus_plot<- ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
     plot.title = element_text(hjust = 0.5),
     panel.grid.minor = element_blank(),
     panel.grid.major.x = element_blank(),
+    panel.grid.major = element_line(colour = "grey"),
     axis.text.x = element_text(angle = 45, hjust = 1, size=8),
     axis.title.y = element_text(size = 10.5),
-    text = element_text(family = "Helvetica")
+    text = element_text(family = "Garamond")
   )
 
 campus_plot
@@ -200,7 +293,7 @@ Import data
 ```{r}
 salinity_all<- read.csv("raw_salinityJunAug26.csv")
 
-newport_recent_tides
+#newport_recent_tides
 ```
 
 Convert conductivity to ms/cm
@@ -215,7 +308,7 @@ salinity_all<- salinity_all |>
 
 Raw conductivity graph
 
-```{r}
+```{r, warning=FALSE}
 salinity_all$Date<- as.Date(salinity_all$Date)
   
 head(salinity_all)
@@ -240,6 +333,7 @@ ggplot(salinity_all, aes(x = DateTime, y=Conductivity_mscm)) +
       plot.title = element_text(hjust = 0.5),
       panel.grid.minor = element_blank(),
       panel.grid.major.x = element_blank(),
+      panel.grid.major = element_line(colour = "grey"),
       axis.title.y = element_text(size = 10.5),
       text = element_text(family = "Helvetica")
     ) +
@@ -260,7 +354,7 @@ salinity_all$salinity<-
 
 Temperature graph
 
-```{r}
+```{r, warning=FALSE}
 ggplot(salinity_all, aes(x = DateTime, y=Temp_C)) +
   geom_line(color = "#F7A292", linewidth = 0.5) +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
@@ -279,6 +373,7 @@ ggplot(salinity_all, aes(x = DateTime, y=Temp_C)) +
       plot.title = element_text(hjust = 0.5),
       panel.grid.minor = element_blank(),
       panel.grid.major.x = element_blank(),
+      panel.grid.major = element_line(colour = "grey"),
       axis.title.y = element_text(size = 10.5),
       text = element_text(family = "Helvetica")
     ) +
@@ -287,24 +382,47 @@ ggplot(salinity_all, aes(x = DateTime, y=Temp_C)) +
 
 Conductivity and tides
 
+Import summer 26 tides
+
+```{r}
+library(rtide)
+
+
+
+newport_tide26 <- rtide::tide_height(
+  "Newport Bay Entrance, Corona del Mar",
+  from = as.Date("2026-06-16"), to = as.Date("2026-08-15"),
+  minutes = 15L, tz = "America/Los_Angeles"
+)
+
+#minutes=60L
+```
+
 ```{r}
 
 
 #filter for summer tides
-newport_tides_recent$Date<- as.Date(newport_tides_recent$DateTime)
+newport_tide26$Date<- as.Date(newport_tide26$DateTime)
 
-newport_tides_summer26<- newport_tides_recent |> 
+newport_tide26<- newport_tide26 |> 
     mutate(DateTime = force_tz(DateTime, tzone = "UTC")) |> 
  filter(DateTime >= as.POSIXct("2026-06-17 09:00:00", tz = "UTC") & 
          DateTime <= as.POSIXct("2026-08-14 08:50:00", tz = "UTC"))
 
+salinity_all<- salinity_all |> 
+  mutate(DateTime = force_tz(DateTime, tzone = "UTC"))
+
+#join dataframes
+
+conduct_tide<- salinity_all |> 
+  left_join(newport_tide26, by= "DateTime")
 
 ```
 
-```{r}
+```{r, warning=FALSE}
 #create plots
 
-cond_plot_all<- ggplot(salinity_all, aes(x = DateTime, y=Conductivity_mscm)) +
+cond_plot_all<- ggplot(conduct_tide, aes(x = DateTime, y=Conductivity_mscm)) +
   geom_line(color = "#5DA4A6", linewidth = 0.5) +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
   labs(
@@ -322,12 +440,13 @@ cond_plot_all<- ggplot(salinity_all, aes(x = DateTime, y=Conductivity_mscm)) +
       plot.title = element_text(hjust = 0.5),
       panel.grid.minor = element_blank(),
       panel.grid.major.x = element_blank(),
+      panel.grid.major = element_line(colour = "grey"),
       axis.title.y = element_text(size = 10.5),
       axis.title.x= element_blank(),
       text = element_text(family = "Helvetica")
     ) 
 
-tide_plot<- ggplot(newport_tides_summer26, aes(x = DateTime, y=TideHeight)) +
+tide_plot<- ggplot(conduct_tide, aes(x = DateTime, y=TideHeight)) +
   geom_line(color = "darkblue", linewidth = 0.5) +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
   labs(
@@ -346,6 +465,7 @@ tide_plot<- ggplot(newport_tides_summer26, aes(x = DateTime, y=TideHeight)) +
       plot.title = element_text(hjust = 0.5),
       panel.grid.minor = element_blank(),
       panel.grid.major.x = element_blank(),
+      panel.grid.major = element_line(colour = "grey"),
       axis.title.y = element_text(size = 10.5),
       text = element_text(family = "Helvetica")
     )
