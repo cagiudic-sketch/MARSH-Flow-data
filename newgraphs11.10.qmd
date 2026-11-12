@@ -1,0 +1,751 @@
+---
+title: "Additional graphs 11.10"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(ggplot2)
+library(scales)
+library(SciViews)
+library(ggnewscale)
+library(ggplot2)
+library(patchwork)
+library(lubridate)
+library(readxl)
+```
+
+Import data
+
+```{r}
+
+SDC_hist_level_disch<- read.csv("SDC_hist_level_disch.csv")
+
+all_rainfall<- read.csv("all_rainfall.csv")
+
+SD_levels_rain<- read.csv("SD_levels_rain.csv")
+
+```
+
+### Raw flow graphs
+
+```{r}
+#insert ALERT where raw is NA
+SDC_hist_flow <- SDC_hist_level_disch %>%
+  mutate(Discharge_daily_cfs = coalesce(Discharge_daily_cfs, Discharge_alert)) |> 
+  mutate(Raw_level_ft = coalesce(Raw_level_ft, Raw_level_alert)) |> 
+  select(Date, Year, Raw_level_ft, Discharge_daily_cfs, )
+
+#join with rainfall
+
+SDC_hist_flow<- SDC_hist_flow |> 
+  left_join(all_rainfall, by = "Date")
+
+#column to indicate yes or no rain
+SDC_hist_flow <- SDC_hist_flow %>%
+  mutate(Rain = if_else(Rainfall_inches > 0, "Yes", "No"))
+
+```
+
+```{r}
+ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment( #independent straight line segments starting from the bottom of the axis
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+#### Splitting plots by decade
+
+##### 1985-1995
+
+```{r}
+head(SDC_hist_flow)
+
+SDCflow8595<- SDC_hist_flow |> 
+  filter(Year >= 1984 & Year <= 1995)
+
+#plot
+ggplot(SDCflow8595, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge 1985-1995")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+Higher storm frequency?
+
+##### 1995-2005
+
+```{r}
+SDCflow9507<- SDC_hist_flow |> 
+  filter(Year >= 1995 & Year <= 2005)
+
+#plot
+ggplot(SDCflow9507, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge 1995-2005")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+##### 2005-2015
+
+```{r}
+SDCflow0515<- SDC_hist_flow |> 
+  filter(Year >= 2005 & Year <= 2015)
+
+#plot
+ggplot(SDCflow0515, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge, 2005-2015")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+Lower flows, less peaks than 90s
+
+##### 2015-2026
+
+```{r}
+SDCflow1526<- SDC_hist_flow |> 
+  filter(Year >= 2015 & Year <= 2026)
+
+#plot
+ggplot(SDCflow1526, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge, 2015-2026")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+Less peaks than 90s
+
+#### Facet wrap onto one graph
+
+```{r}
+SDC_hist_flow<- SDC_hist_flow |> 
+  mutate(
+    Decade = case_when(
+      between(Year, 1984, 1990) ~ "1980s",
+      between(Year, 1990, 1999) ~ "1990s",
+      between(Year, 2000, 2009) ~ "2000s",
+      between(Year, 2010, 2019) ~ "2010s",
+      between(Year, 2020, 2029) ~ "2020s",
+      TRUE ~ "Other"
+    )
+  )
+
+#plot
+ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  facet_wrap(~ Decade, scales = "free_x") + #frees individual graphs so they can have their own x-axis (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+
+#plot
+ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "darkblue",
+    linewidth = 0.5
+  ) +
+  facet_wrap(~ Decade, scales = "free") + #frees individual graphs so they can have their own scale (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Discharge Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+#### Finding baseline flows per decade
+
+```{r}
+rain_dates<- all_rainfall |> 
+  filter(Rainfall_inches>0)
+
+dry_flow<- SDC_hist_flow |> 
+  anti_join(rain_dates, by= "Date")
+
+#rain data starts at 1999
+dry_flow<- dry_flow |> 
+  filter(Year>= 1999)
+
+#put 1999 as 2000s
+dry_flow<- dry_flow |> 
+  mutate(
+    Decade = case_when(Year== 1999 ~ "2000s",
+      TRUE ~ Decade))
+
+#add a mean baseline
+dry_flow <- dry_flow |> 
+  group_by(Decade) |> 
+  mutate(decade_mean = mean(Discharge_daily_cfs, na.rm = TRUE)) |> 
+  ungroup()
+
+```
+
+#### Plot baseline flows
+
+```{r}
+#plot
+ggplot(dry_flow, aes(x = Date, y=Discharge_daily_cfs)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Discharge_daily_cfs
+    ),
+    color = "steelblue",
+    linewidth = 0.5
+  ) +
+  geom_hline(aes(yintercept = decade_mean), color = "darkblue", linetype = "dashed", linewidth = 0.8) +
+  facet_wrap(~ Decade, scales = "free_x") + #frees individual graphs so they can have their own scale (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Flow (cfs)",
+    x= "Year",
+    title = ("San Diego Creek Baseline Flow Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+#### Separate bar graph for mean baseline
+
+```{r}
+flow_summary <- dry_flow |> 
+  group_by(Decade) |>  
+  summarise(
+    mean = mean(Discharge_daily_cfs, na.rm=TRUE), 
+    se = sd(Discharge_daily_cfs, na.rm=TRUE)/ sqrt(length(Discharge_daily_cfs)))
+flow_summary
+
+ggplot(flow_summary) + 
+  aes(x = Decade, y = mean, fill = Decade) + 
+  geom_col(position = "dodge", color= "#030E17") + 
+  geom_errorbar(aes(ymin = mean - se, ymax = mean + se), position = position_dodge(0.9), width = 0.2)+
+  scale_fill_manual(values= c( "2000s"="#193B4A", "2010s"="#2B7799", "2020s"= "#06213B"))+
+  labs(title= "Baseline Flows San Diego Creek")+
+  ylab("Mean Dry Flow rate (cfs)")+
+  xlab("Decade")+
+  theme(
+    legend.position = "none",
+    plot.title = element_text(hjust = 0.5))
+```
+
+2020-2026 has lower baseline dry flows than 2000s
+
+Considering the full decade hasn't passed, this is a rough conclusion
+
+### Baseline SDC levels
+
+First graph with rain events included
+
+```{r}
+
+head(SD_levels_rain)
+
+SD_levels_rain<- SD_levels_rain |> 
+  mutate(
+    Decade = case_when(
+      between(Year, 1990, 1999) ~ "1990s",
+      between(Year, 2000, 2009) ~ "2000s",
+      between(Year, 2010, 2019) ~ "2010s",
+      between(Year, 2020, 2029) ~ "2020s",
+      TRUE ~ "Other"
+    )
+  )
+
+#plot
+ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Raw_level_ft
+    ),
+    color = "steelblue",
+    linewidth = 0.5
+  ) +
+  facet_wrap(~ Decade, scales = "free_x") + #frees individual graphs so they can have their own x-axis (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Water Level (ft)",
+    x= "Year",
+    title = ("San Diego Creek Water Level Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+
+#plot
+ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Raw_level_ft
+    ),
+    color = "steelblue",
+    linewidth = 0.5
+  ) +
+  facet_wrap(~ Decade, scales = "free") + #frees individual graphs so they can have their own x-axis (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Water Level (ft)",
+    x= "Year",
+    title = ("San Diego Creek Water Level Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+#### Finding dry baseline levels per decade
+
+```{r}
+
+#rain data starts at 1999
+SD_levels_norain<- SD_levels_rain |> 
+  filter(Rainfall_inches<=0) |> 
+  filter(Year>= 1999)
+
+#put 1999 as 2000s
+SD_levels_norain<- SD_levels_norain |> 
+  mutate(
+    Decade = case_when(Year== 1999 ~ "2000s",
+      TRUE ~ Decade))
+
+#add a mean baseline
+SD_levels_norain <- SD_levels_norain |> 
+  group_by(Decade) |> 
+  mutate(decade_mean = mean(Raw_level_ft, na.rm = TRUE)) |> 
+  ungroup()
+
+#plot
+ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Raw_level_ft
+    ),
+    color = "steelblue",
+    linewidth = 0.5
+  ) +
+  geom_hline(aes(yintercept = decade_mean), color = "darkblue", linetype = "dashed", linewidth = 0.8) +
+  facet_wrap(~ Decade, scales = "free_x") + #frees individual graphs so they can have their own scale (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Water Level (ft)",
+    x= "Year",
+    title = ("San Diego Creek Baseline Level Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+#### Separate graph for mean baseline
+
+```{r}
+level_summary <- SD_levels_norain |> 
+  group_by(Decade) |>  
+  summarise(
+    mean = mean(Raw_level_ft, na.rm=TRUE), 
+    se = sd(Raw_level_ft, na.rm=TRUE)/ sqrt(length(Raw_level_ft)))
+level_summary
+
+ggplot(level_summary) + 
+  aes(x = Decade, y = mean, fill = Decade) + 
+  geom_col(position = "dodge", color= "#030E17") + 
+  geom_errorbar(aes(ymin = mean - se, ymax = mean + se), position = position_dodge(0.9), width = 0.2)+
+  scale_fill_manual(values= c( "2000s"="#193B4A", "2010s"="#2B7799", "2020s"= "#06213B"))+
+  labs(title= "Baseline Levels San Diego Creek")+
+  ylab("Mean Dry Flow rate (cfs)")+
+  xlab("Decade")+
+  theme(
+    legend.position = "none",
+    plot.title = element_text(hjust = 0.5))
+```
+
+```{r}
+ggplot(SD_levels_norain) + 
+  aes(x = Decade, y = Raw_level_ft, fill = Decade) + 
+  geom_violin(position = "dodge", color= "#030E17") + 
+  scale_fill_manual(values= c( "2000s"="#0F5773", "2010s"="#2B7799", "2020s"= "#073F5C"))+
+  labs(title= "Levels in San Diego Creek")+
+  ylab("Level (ft)")+
+  xlab("Decade")+
+  theme(
+    legend.position = "none",
+    plot.title = element_text(hjust = 0.5))
+```
+
+#### Seasonal Analysis
+
+```{r}
+SD_levels_rain<- SD_levels_rain |> 
+    mutate(
+    month_num = month(Date),
+    Season = case_when(
+      month_num %in% c(11, 12, 1, 2, 3, 4) ~ "Wet Season",
+      month_num %in% c(5, 6, 7, 8, 9, 10)  ~ "Dry Season",
+      TRUE ~ NA_character_
+    )
+  ) |> 
+  select(-month_num)
+
+#mark rain events
+SD_levels_rain<- SD_levels_rain |> 
+    mutate(
+    Rain_event = case_when(
+      Rainfall_inches>0 ~ "Yes",
+      TRUE ~ "No"
+    )
+  )
+
+```
+
+Color by rain events
+
+```{r}
+#plot
+ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Raw_level_ft,
+      color = Rain_event
+    ),
+    linewidth = 0.5
+  ) +
+  facet_wrap(~ Decade, scales = "free") + #frees individual graphs so they can have their own x-axis (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 5)) + #evenly spaced by 5 years
+  theme_linedraw()+
+  labs(
+    y = "Water Level (ft)",
+    x= "Year",
+    title = ("San Diego Creek Water Level Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  scale_color_manual(values= c("No"= "steelblue", "Yes"= "darkblue" ))+
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )
+```
+
+### 2019-2026 summaries
+
+Creek level data
+
+```{r}
+SD_levels_rain1926<- SD_levels_rain |> 
+  filter(Year>2018)
+```
+
+Plot
+
+```{r}
+#plot
+ggplot(SD_levels_rain1926, aes(x = Date, y=Raw_level_ft)) +
+  #geom_col(fill = "darkblue") +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  geom_segment(
+    aes(
+      xend = Date,
+      y = 0,
+      yend = Raw_level_ft
+    ),
+    color = "steelblue",
+    linewidth = 0.5
+  ) +
+  facet_wrap(~ Year, scales = "free_x") + #frees individual graphs so they can have their own x-axis (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  theme_linedraw()+
+  labs(
+    y = "Water Level (ft)",
+    x= "Year",
+    title = ("San Diego Creek Water Level Over Time")
+  ) +
+scale_x_date(
+      date_labels = "%b",             
+      date_breaks = "1 month")+
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    axis.text.x= element_text(angle=45, size=7),
+    text = element_text(family = "Helvetica")
+  )  
+```
+
+### Conductivity
+
+```{r}
+ggplot(salinity_all, aes(x = as.Date(DateTime), y = Conductivity_mscm)) + 
+  geom_line(color = "steelblue", linewidth = 0.5) + 
+  labs(
+    title = "Conductivity in San Diego Creek, Summer 2026", 
+    y = "Conductivity (ms/cm)", 
+    x = "Date"
+  ) + 
+  theme_linedraw() + 
+  scale_x_date( 
+    date_labels = "%m/%d/%y", 
+    date_breaks = "2 weeks", 
+    expand = c(0, 0) 
+  ) + 
+  theme( 
+    legend.position = "right", 
+    plot.title = element_text(hjust = 0.5), 
+    panel.grid.minor = element_blank(), 
+    panel.grid.major.x = element_blank(), 
+    axis.title.y = element_text(size = 10.5), 
+    text = element_text(family = "serif") 
+  )+
+  facet_wrap(~site)
+```
