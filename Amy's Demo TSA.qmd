@@ -1,0 +1,177 @@
+---
+title: "Untitled"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+
+library(readxl)
+library(xts)
+library(forecast)
+```
+
+```{r}
+
+SD_levels_rain <- read_csv("SD_levels_rain.csv")
+
+SD_levels_rain
+```
+```{r, warning=FALSE}
+#write.csv(SD_levels_rain, "SD_levels_rain.csv", row.names=FALSE)
+head(SD_levels_rain)
+          
+#campus dr sensor with rain included
+campus_rainlevel<- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+  geom_line(color = "darkblue", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  labs(
+    title = "Water Level Over Time",
+    y = "Water Level (ft)"
+  ) +
+  #theme_minimal()+
+  labs(
+    y = "Daily Creek Level (ft)",
+    title = ("San Diego Creek Level and Rainfall Over Time")
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+campus_rainlevel
+```
+
+
+```{r, warning=FALSE}
+p_rain<- ggplot(SD_levels_rain, aes(x = Date, y=Rainfall_inches)) +
+  geom_line(color = "steelblue", linewidth = 0.5) +
+  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  #theme_minimal()+
+  labs(
+    x= "Year",
+    y = "Rainfall (inches)",
+  ) +
+  scale_x_date(
+    date_breaks = "1 year",
+    date_labels = "%Y"
+  )+  
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1, size=8),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  )
+
+  campus_rainlevel / p_rain + plot_layout(heights = c(2, 1))
+  
+  #add lines for wet years?
+  
+  p_rain
+```
+```{r}
+complete <- SD_levels_rain |> filter(Date > "1997-07-01" & Date < "2024-08-31") |> 
+  mutate(Raw_level_ft = case_when(
+    is.na(Raw_level_ft)==TRUE ~ (lag(Raw_level_ft, n = 1) + lead(Raw_level_ft, n = 1))/2,
+    is.numeric(Raw_level_ft) ~ Raw_level_ft
+  ))
+
+filter(complete, is.na(Raw_level_ft) == TRUE)
+```
+
+
+```{r}
+ggplot(complete) + aes(x = Date, y = Raw_level_ft) + 
+  geom_line()
+
+## Is the mean constant (stationarity?) we'll say NO and add a differencing term
+```
+
+
+```{r}
+ts_levels <- ts(complete$Raw_level_ft)
+
+acf(ts_levels)
+
+pacf(ts_levels)
+```
+```{r}
+arima(ts_levels, order = c(1,0,0))
+arima(ts_levels, order = c(2,0,0))
+arima(ts_levels, order = c(3,0,0)) # best fit model
+arima(ts_levels, order = c(1,1,0))
+arima(ts_levels, order = c(2,1,0))
+arima(ts_levels, order = c(3,1,0))
+arima(ts_levels, order = c(1,2,0))
+arima(ts_levels, order = c(2,2,0))
+arima(ts_levels, order = c(3,2,0))
+
+```
+
+```{r}
+level_arima <- arima(ts_levels, order = c(3,0,0))
+
+level_forecast <- forecast(level_arima)
+
+plot(level_forecast)
+```
+```{r}
+levels_xts <- as.xts(x = complete$Raw_level_ft, order.by = complete$Date)
+
+levels_xts_32 <- rollmean(levels_xts, k = 32)
+levels_xts_64 <- rollmean(levels_xts, k = 64)
+
+
+plot(levels_xts_32)
+plot(levels_xts_64)
+
+
+```
+```{r}
+Monthly_levels <- complete |> 
+  mutate(Month = month(Date)) |> 
+  group_by(Month, Year) |> 
+  summarize(Raw_level_ft = mean(Raw_level_ft, na.rm = TRUE)) |> 
+  arrange(Year, Month) |> 
+  mutate(Date = mdy(paste(Month, "-", 01, "-", Year)))
+
+Monthly_levels |> ggplot(aes(Date, Raw_level_ft)) + geom_line()
+```
+```{r}
+ts_month <- ts(Monthly_levels$Raw_level_ft)
+
+acf(ts_month)
+
+pacf(ts_month)
+
+```
+
+```{r}
+arima1<- arima(ts_month, order = c(0,1,0))
+
+arima11<- arima(ts_month, order = c(1,1,0))
+arima12<- arima(ts_month, order = c(2,1,0))
+arima122<- arima(ts_month, order = c(12,1,0))
+arima11
+arima12
+arima122
+
+residuals(arima0) |> plot()
+
+residuals(arima1) |> plot()
+residuals(arima2) |> plot()
+
+```
+
