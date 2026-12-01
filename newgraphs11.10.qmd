@@ -336,6 +336,7 @@ ggplot(salinity_all, aes(x = as.Date(DateTime), y = Conductivity_mscm)) +
     y = "Conductivity (ms/cm)", 
     x = "Date"
   ) + 
+  #geom_hline()+
   theme_linedraw() + 
   scale_x_date( 
     date_labels = "%m/%d/%y", 
@@ -351,10 +352,13 @@ ggplot(salinity_all, aes(x = as.Date(DateTime), y = Conductivity_mscm)) +
     text = element_text(family = "serif") 
   )+
   facet_wrap(~site)
+
+#SW 55ms/cm
+#FW 10ms/cm
 ```
 
 ```{r}
-ggplot(salinity_all, aes(x = as.Date(DateTime), y = Conductivity_mscm, group= site, color= site)) + 
+ggplot(salinity_all, aes(x = DateTime, y = Conductivity_mscm, group= site, color= site)) + 
   geom_point()+
   geom_line(linewidth = 0.5) + 
   labs(
@@ -376,6 +380,8 @@ ggplot(salinity_all, aes(x = as.Date(DateTime), y = Conductivity_mscm, group= si
     axis.title.y = element_text(size = 10.5), 
     text = element_text(family = "serif") 
   )
+
+#summary stats within day (mean, min, max)
 ```
 
 UpperB (Upstream, bottom of water column)
@@ -469,18 +475,18 @@ conduct_tide<- salinity_all |>
 #create plots
 
 cond_plot_all<- ggplot(conduct_tide, aes(x = DateTime, y=Conductivity_mscm)) +
-  geom_line(color = "#5DA4A6", linewidth = 0.5) +
-  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  #geom_line(color = "#5DA4A6", linewidth = 0.5) +
+  geom_point(color = "darkblue", size = 1, alpha = 0.5) +
   labs(
     title = "Conductivity San Diego Creek, Summer 2026",
     y = "Conductivity(ms/cm)"
   ) +
   theme_linedraw()+
-     scale_x_date(
-      date_labels = "%m/%d/%y",             
-      date_breaks = "2 weeks",
-      expand = c(0, 0)
-    ) +
+     #scale_x_date(
+     # date_labels = "%m/%d/%y",             
+      #date_breaks = "2 weeks",
+     # expand = c(0, 0)
+    #) +
     theme(
       legend.position = "right",
       plot.title = element_text(hjust = 0.5),
@@ -493,19 +499,19 @@ cond_plot_all<- ggplot(conduct_tide, aes(x = DateTime, y=Conductivity_mscm)) +
     ) 
 
 tide_plot<- ggplot(conduct_tide, aes(x = DateTime, y=TideHeight)) +
-  geom_line(color = "darkblue", linewidth = 0.5) +
-  #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
+  #geom_line(color = "darkblue", linewidth = 0.5) +
+  geom_point(color = "darkblue", size = 1, alpha = 0.5) +
   labs(
     title = "Tides Newport Bay",
     x= "Date",
     y = "Tide Height (m)"
   ) +
   theme_linedraw()+
-     scale_x_date(
-      date_labels = "%m/%d/%y",             
-      date_breaks = "2 weeks",
-      expand = c(0, 0)
-    ) +
+     #scale_x_date(
+      #date_labels = "%m/%d/%y",             
+      #date_breaks = "2 weeks",
+      #expand = c(0, 0)
+   # ) +
     theme(
       legend.position = "right",
       plot.title = element_text(hjust = 0.5),
@@ -560,7 +566,7 @@ ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
   labs(
     y = "Flow (cfs)",
     x= "Year",
-    title = ("San Diego Creek Discharge Over Time")
+    title = ("San Diego Creek Discharge Over Time (rain included)")
   ) +
   scale_x_date(
     date_breaks = "1 year",
@@ -808,7 +814,7 @@ ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
   labs(
     y = "Flow (cfs)",
     x= "Year",
-    title = ("San Diego Creek Discharge Over Time")
+    title = ("San Diego Creek Discharge Over Time (rain included)")
   ) +
   scale_x_date(
     date_breaks = "1 year",
@@ -1042,7 +1048,7 @@ ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
   labs(
     y = "Water Level (ft)",
     x= "Year",
-    title = ("San Diego Creek Water Level Over Time")
+    title = ("San Diego Creek Water Level Over Time (rain included)")
   ) +
   scale_x_date(
     date_breaks = "1 year",
@@ -1106,25 +1112,36 @@ names(SD_levels_avg2)[names(SD_levels_avg2) == "Wet Season"] <- "wet_mean"
 SD_levels_avg_long <- SD_levels_avg2 |> 
   select(Date, Year, Raw_level_ft, Decade, Rain_event, year_mean, dry_mean, wet_mean) |> 
   pivot_longer(
-    cols = c(dry_mean, wet_mean, year_mean),
+    cols = c(dry_mean, wet_mean),
     names_to = "mean_type",
     values_to = "level_ft"
   )
 
+unique(SD_levels_avg_long$level_ft)
+
+SD_levels_avg_long2 <- SD_levels_avg2 |> 
+  select(Date, Year, Raw_level_ft, Decade, Rain_event, year_mean, dry_mean, wet_mean) |> 
+  pivot_longer(
+    cols = c(Raw_level_ft, year_mean),
+    names_to = "level_type",
+    values_to = "line_levelft"
+  )
+
 #plot
-ggplot(SD_levels_avg_long, aes(x = Date, y=Raw_level_ft)) +
+ggplot(SD_levels_avg_long2, aes(x = Date, y=log(line_levelft), group=level_type, color=level_type)) +
   #geom_col(fill = "darkblue") +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
-  geom_line(color = "steelblue", linewidth = 0.5) + 
-  geom_hline(aes(yintercept = dry_mean) color = "brown", linetype = "dashed", linewidth = 0.5) +
-  geom_hline(aes(yintercept = wet_mean) color = "lightblue", linetype = "dashed", linewidth = 0.5) +
-  facet_wrap(~ Decade, scales = "free_x") + #frees individual graphs so they can have their own scale (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
+  geom_line( linewidth = 0.5) + 
+  #geom_hline(aes(yintercept = 5.71), color = "brown", linetype = "dashed", linewidth = 0.5) + 
+  #geom_hline(aes(yintercept = 5.97), color = "lightblue", linetype = "dashed", linewidth = 0.5) + 
+  #facet_wrap(~ Decade, scales = "free_x") + #frees individual graphs so they can have their own scale (facet wrapping tends to have the same x/y scales for all graphs which looks wonky)
   theme_linedraw()+
   labs(
     y = "Flow (cfs)",
     x= "Year",
-    title = ("San Diego Creek Baseline Flow Over Time")
+    title = ("San Diego Creek Baseline Level Over Time")
   ) +
+  scale_color_manual( values = c(Raw_level_ft= "steelblue", year_mean= "darkblue"))+
   scale_x_date(
     date_breaks = "1 year",
     date_labels = "%Y"
