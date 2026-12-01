@@ -1,0 +1,129 @@
+---
+title: "Levels TSA"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(tidyverse)
+install.packages("xts")
+library(xts)
+install.packages("forecast")
+library(forecast)
+```
+
+You can add options to executable code like this
+
+```{r}
+#avoid NAs and incomplete data
+complete <- SD_levels_rain |> 
+  filter(Date > "1997-07-01" & Date < "2024-08-31") |> 
+  mutate(Raw_level_ft = case_when(is.na(Raw_level_ft) == TRUE ~ (lag(Raw_level_ft, n=1) + lead(Raw_level_ft, n= 1))/2, is.numeric(Raw_level_ft) ~ Raw_level_ft))
+
+           
+         
+         
+ts_levels <- ts(complete$Raw_level_ft)
+
+acf(ts_levels)
+
+pacf(ts_levels)
+
+```
+
+graph
+
+```{r}
+ggplot(complete) + aes(x= Date, y = Raw_level_ft)+
+  geom_line()
+```
+
+```{r}
+arima(ts_levels, order = c(1,0,0))
+arima(ts_levels, order = c(2,0,0))
+arima(ts_levels, order = c(3,0,0)) #best fit model
+arima(ts_levels, order = c(1,1,0))
+arima(ts_levels, order = c(2,1,0))
+arima(ts_levels, order = c(3,1,0))
+arima(ts_levels, order = c(1,2,0))
+arima(ts_levels, order = c(2,2,0))
+arima(ts_levels, order = c(3,2,0))
+```
+
+```{r}
+level_arima<- arima(ts_levels, order = c(3,0,0))
+
+level_forecast<- forecast(level_arima)
+
+#only forecasted 10 pts
+plot(level_forecast)
+```
+
+```{r}
+levels_xts<- as.xts(x= complete$Raw_level_ft, order.by = complete$Date)
+
+#rolling average per month
+
+levels_xts_32<- rollmean(levels_xts, k = 32)
+#rolling average per 64 days
+
+levels_xts_64<- rollmean(levels_xts, k = 64)
+
+plot(levels_xts_32)
+
+#2014 mega drought
+
+plot(levels_xts_64)
+
+#need to average by more so data can be forecasted out
+```
+
+```{r}
+monthly_levels<- complete |> 
+  mutate(Month= month(Date)) |> 
+  group_by(Month, Year) |> 
+  summarize(Raw_level_ft= mean(Raw_level_ft, na.rm= TRUE)) |> 
+  arrange(Year, Month) |> 
+  mutate(Date= mdy(paste(Month, "-", 01, "-", Year)))
+
+monthly_levels |> ggplot(aes(Date, Raw_level_ft)) + geom_line()
+```
+
+Run models on monthly data
+
+```{r}
+ts_month<- ts(monthly_levels$Raw_level_ft)
+
+acf(ts_month) #trends within the season, stronger upward tick than downward. not alot of negative correlation (correlation between adjacent months), autocorrelation is looking at one timepoint, then one back to see if they are correlated. Points correlated to themselves and one timestep back (ACF= correlation coeff) more rain--> creek level higher for a while. "Lag"= months back from present timepoint
+
+pacf(ts_month)
+#reduce impact of intermediate timesteps
+
+```
+
+```{r}
+arima1<- arima(ts_month, order= c(0,1,0)) #good for this differencing (removing trend)
+#looking for highest aic
+arima0<- arima(ts_month, order= c(0,0,0))
+arima2<- arima(ts_month, order= c(0,2,0))
+
+arima11<- arima(ts_month, order= c(1,1,0))
+arima12<- arima(ts_month, order= c(1,2,0))
+
+
+residuals(arima1) |> plot()
+residuals(arima0) |> plot()
+residuals(arima2) |> plot()
+residuals(arima11) |> plot()
+residuals(arima12) |> plot()
+
+
+```

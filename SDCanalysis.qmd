@@ -132,6 +132,10 @@ Join dataset with rainfall
 ```{r}
 SD_levels_rain<- SD_levels_all |> 
   left_join(all_rainfall, by= "Date")
+
+write.csv(SD_levels_rain, "SD_levels_rainUPDATE.csv", row.names=FALSE)
+
+
 ```
 
 #### Import Tide Data
