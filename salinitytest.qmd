@@ -179,3 +179,35 @@ plot<- imap(site_list, make_flow)
 
 plot
 ```
+
+Double axes
+
+```{r}
+# Calculate the scaling factor from your dataset
+scale_factor <- max(tide_sal$Conductivity_mscm, na.rm = TRUE) / max(tide_sal$TideHeight, na.rm = TRUE)
+
+ggplot(tide_sal, aes(x = DateTime)) +
+  # Primary series (conductivity)
+  geom_line(aes(y = Conductivity_mscm, color = "Conductivity (mS/cm)"), linewidth = 0.5) +
+  # Secondary series (tide height) scaled to match primary axis
+  geom_line(aes(y = TideHeight, color = "Tide Height (m)"), linewidth = 0.5) +
+  # Set up the secondary axis using the inverse transformation
+  scale_y_continuous(
+    name = "Conductivity (mS/cm)",
+    sec.axis = sec_axis(~ . / scale_factor, name = "Tide Height (m)")
+  ) +
+  scale_color_manual(values = c("Conductivity (mS/cm)" = "#92CBD6")) +
+  scale_fill_manual(values = c("Tide Height (m)" = "#113C47")) +
+  labs(x = "Date", color = "", fill = "") +
+  theme(text = element_text(family = "serif"),
+        legend.position= "none")+
+  theme_minimal()+
+   facet_wrap(~site,
+             labeller = as_labeller(c(
+      "Lower" = "Downstream (Bottom)", 
+      "Mid" = "Midstream (Bottom)", 
+      "UpperB" = "Upstream (Bottom)",
+      "UpperS"= "Upstream (Surface)"
+    ))
+  )
+```

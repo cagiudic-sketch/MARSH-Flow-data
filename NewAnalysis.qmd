@@ -31,6 +31,7 @@ Import data
 
 ```{r}
 
+
 SDC_hist_level_disch<- read.csv("SDC_hist_level_disch.csv")
 
 all_rainfall<- read.csv("all_rainfall.csv")
@@ -545,8 +546,11 @@ SDC_hist_flow<- SDC_hist_flow |>
 
 #column to indicate yes or no rain
 SDC_hist_flow <- SDC_hist_flow %>%
-  mutate(Rain = if_else(Rainfall_inches > 0, "Yes", "No"))
+  mutate(Rain = if_else(Rainfall_inches > 0, "Yes", "No")) |> 
+  select(-Raw_level_ft)
 
+
+write.csv(SDC_hist_flow, "SDC_hist_flow.csv", row.names=FALSE)
 ```
 
 ```{r}
@@ -814,7 +818,7 @@ ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
   labs(
     y = "Flow (cfs)",
     x= "Year",
-    title = ("San Diego Creek Discharge Over Time (rain included)")
+    title = ("San Diego Creek Discharge Over Time")
   ) +
   scale_x_date(
     date_breaks = "1 year",
@@ -825,8 +829,8 @@ ggplot(SDC_hist_flow, aes(x = Date, y=Discharge_daily_cfs)) +
     panel.grid.minor = element_blank(),
     panel.grid.major.x = element_blank(),
     axis.title.y = element_text(size = 10.5),
-    axis.text.x= element_text(angle=45, size=7),
-    text = element_text(family = "Helvetica")
+    axis.text.x= element_text(angle=45, size=5),
+    text = element_text(family = "serif")
   )
 ```
 
@@ -947,6 +951,31 @@ ggplot(flow_summary) +
   theme(
     legend.position = "none",
     plot.title = element_text(hjust = 0.5))
+```
+
+```{r}
+
+
+
+flow_summary2 <- SDC_hist_flow |> 
+  group_by(Decade) |>  
+  summarise(
+    mean = mean(Discharge_daily_cfs, na.rm=TRUE), 
+    se = sd(Discharge_daily_cfs, na.rm=TRUE)/ sqrt(length(Discharge_daily_cfs)))
+flow_summary
+
+ggplot(flow_summary2) + 
+  aes(x = Decade, y = mean, fill = Decade) + 
+  geom_col(position = "dodge", color= "#030E17") + 
+  geom_errorbar(aes(ymin = mean - se, ymax = mean + se), position = position_dodge(0.9), width = 0.2)+
+  scale_fill_manual(values= c("1980s"= "grey", "1990s"= "lightblue", "2000s"="#193B4A", "2010s"="#2B7799", "2020s"= "#06213B"))+
+  labs(title= "Mean Flows San Diego Creek")+
+  ylab("Mean Flow rate (cfs)")+
+  xlab("Decade")+
+  theme(
+    legend.position = "none",
+    plot.title = element_text(hjust = 0.5),
+    text=element_text(family="serif"))
 ```
 
 2020-2026 has lower baseline dry flows than 2000s

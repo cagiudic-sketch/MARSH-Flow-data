@@ -17,7 +17,7 @@ library(ggplot2)
 library(patchwork)
 library(lubridate)
 library(readxl)
-install.packages("weathermetrics")
+#install.packages("weathermetrics")
 library(weathermetrics)
 ```
 
@@ -27,7 +27,7 @@ Lower SDC
 
 ```{r}
 
-UNB_S5_bottom_21797580<- read.csv("SC_UNB_S5BOTTOM_17JUN26-14AUG26_21797580 (1).csv")   
+UNB_S5_bottom_21797580<- read.csv("~/Desktop/MCRS Adv Quant/MARSH-Flow-data/Salinity data/SC_UNB_S5BOTTOM_17JUN26-14AUG26_21797580 (1).csv")   
 
 UNB_S5_bottom_21797580$DateTime <- as.POSIXct(UNB_S5_bottom_21797580$DateTime, format = "%m/%d/%y %H:%M")  
 
@@ -42,7 +42,7 @@ Mid SDC
 
 ```{r}
 
-SC_UNB_S6Bottom_21797579 <- read.csv("SC_UNB_S6Bottom_17Jun26-14Aug26_21797579.csv")  
+SC_UNB_S6Bottom_21797579 <- read.csv("~/Desktop/MCRS Adv Quant/MARSH-Flow-data/Salinity data/SC_UNB_S6Bottom_17Jun26-14Aug26_21797579.csv")  
 
 SC_UNB_S6Bottom_21797579$DateTime <- as.POSIXct(SC_UNB_S6Bottom_21797579$DateTime, format = "%m/%d/%y %H:%M")  
 
@@ -56,13 +56,13 @@ Upper SDC
 ```{r}
 #surface 
 
-SC_UNB_S7_21791075 <- read.csv("SC_UNB_S7_17Jun26-14Aug26_21791075 (1).csv")  
+SC_UNB_S7_21791075 <- read.csv("~/Desktop/MCRS Adv Quant/MARSH-Flow-data/Salinity data/SC_UNB_S7_17Jun26-14Aug26_21791075 (1).csv")  
 
 SC_UNB_S7_21791075$DateTime <- as.POSIXct(SC_UNB_S7_21791075$DateTime, format = "%m/%d/%y %H:%M")  
 
 SC_UNB_S7_21791075$Date<- as.Date(SC_UNB_S7_21791075$DateTime, format = "%m/%d/%y")   #bottom 
 
-SC_UNB_S7BOTTOM_21797576 <- read.csv("SC_UNB_S7BOTTOM_17Jun26-14Jun26_21797576 (1).csv")  
+SC_UNB_S7BOTTOM_21797576 <- read.csv("~/Desktop/MCRS Adv Quant/MARSH-Flow-data/Salinity data/SC_UNB_S7BOTTOM_17Jun26-14Jun26_21797576 (1).csv")  
 
 SC_UNB_S7BOTTOM_21797576$DateTime <- as.POSIXct(SC_UNB_S7BOTTOM_21797576$DateTime, format = "%m/%d/%y %H:%M")  
 
@@ -83,34 +83,32 @@ sal_all<- bind_rows(SC_UNB_S7BOTTOM_21797576, SC_UNB_S7_21791075, SC_UNB_S6Botto
 write.csv(sal_all, "raw_salinityJunAug26.csv", row.names=FALSE)
 ```
 
-### Import creek level files
+### Import creek files
 
 ```{r}
 
 #SNA rainfall data
 
-all_rainfall
+all_rainfall <- read.csv("all_rainfall.csv")
 
-SD_levels_historic
 
-save.image(file = "SDC.RData")
+SD_levels_historic<- read.csv("SD_levels_historic.csv")
+
+#save.image(file = "SDC.RData")
 
 newport_tides_recent<- read.csv("newport_tides2019_2026.csv")
 
 head(newport_tides_recent)
+
 newport_tides_recent$DateTime <- as.POSIXct(newport_tides_recent$DateTime, format = "%Y-%m-%d %H:%M:%S")
 ```
 
-Clean creek data
+### Clean creek data
 
 ```{r}
 SD_levels_all<- SD_levels_historic|> 
   select(Date, Year, Raw_level_ft, Alert_level)
 
-ggplot(data = SD_levels_long_hist, aes(x = level)) +
-  geom_histogram() +
-  theme_minimal()+
-  facet_wrap(~Type)
 
 ```
 
@@ -138,7 +136,7 @@ write.csv(SD_levels_rain, "SD_levels_rainUPDATE.csv", row.names=FALSE)
 
 ```
 
-#### Import Tide Data
+### Import Tide Data
 
 Import summer 26 tides
 
@@ -155,7 +153,7 @@ Test tide graph
 
 ```{r}
 
-ggplot(data = newport_tide26#, aes(x = DateTime, y = TideHeight)) +   
+ggplot(data = newport_tide26, aes(x = DateTime, y = TideHeight)) +   
   geom_line() +   
   scale_x_datetime(name = "Date", labels = date_format("%d %b %Y", tz = "America/Los_Angeles")) +   
   scale_y_continuous(name = "Tide Height (m)") +   ggtitle("Newport")
@@ -173,7 +171,7 @@ ggplot(data = newport_tide26#, aes(x = DateTime, y = TideHeight)) +
 head(SD_levels_rain)
           
 #campus dr sensor with rain included
-campus_rainlevel<- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
+campus_rainlevel<- ggplot(SD_levels_rain, aes(x = as.Date(Date), y=Raw_level_ft)) +
   geom_line(color = "darkblue", linewidth = 0.5) +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
   labs(
@@ -199,7 +197,7 @@ campus_rainlevel<- ggplot(SD_levels_rain, aes(x = Date, y=Raw_level_ft)) +
     text = element_text(family = "Helvetica")
   )
 
-p_rain<- ggplot(SD_levels_rain, aes(x = Date, y=Rainfall_inches)) +
+p_rain<- ggplot(SD_levels_rain, aes(x = as.Date(Date), y=Rainfall_inches)) +
   geom_line(color = "steelblue", linewidth = 0.5) +
   #geom_point((color = "darkblue", size = 1, alpha = 0.5) +
   #theme_minimal()+
@@ -242,7 +240,7 @@ write.csv(SD_levels_rain_dates, "SD_levels_rain_dates.csv", row.names=FALSE)
 #### SDC Level Plot without Rain events
 
 ```{r, warning=FALSE}
-campus_plot<- ggplot(SD_levels_norain, aes(x = Date, y=Raw_level_ft)) +
+campus_plot<- ggplot(SD_levels_norain, aes(x = as.Date(Date), y=Raw_level_ft)) +
   geom_line(color = "steelblue", linewidth = 0.5) +
   #geom_point(color = "darkblue", size = 1, alpha = 0.5) +
   labs(
@@ -290,7 +288,7 @@ campus_plot
 
 Present day– pumping from IRWD out of the creek, into their ponds then back into ours. Minimal direct pumping from SDC (check Basin 1 reports)
 
-#### Creek Salinity Analysis
+### Creek Salinity Analysis
 
 Import data
 
@@ -353,7 +351,7 @@ salinity_all$Temp_C<- fahrenheit.to.celsius(salinity_all$Temp.F)
 
 #find equation
 
-salinity_all$salinity<- 
+
 ```
 
 Temperature graph
@@ -384,7 +382,7 @@ ggplot(salinity_all, aes(x = DateTime, y=Temp_C)) +
   facet_wrap(~site)
 ```
 
-Conductivity and tides
+### Conductivity and tides
 
 Import summer 26 tides
 

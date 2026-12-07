@@ -74,7 +74,20 @@ Key<- Key |>
 Import tide data
 
 ```{r}
+#install.packages("rtide", dependencies = TRUE)
+#install.packages("pak")
+#pak::pak("millerlp/rtide")
+library(rtide)
 
+
+
+newport_recent_tides <- rtide::tide_height(
+  "Newport Bay Entrance, Corona del Mar",
+  from = as.Date("2019-01-01"), to = as.Date("2026-11-03"),
+  minutes = 15L, tz = "America/Los_Angeles"
+)
+
+#minutes=60L
 
 ```
 
@@ -164,7 +177,7 @@ ggplot(SD_levels_long_hist, aes(
 
 Don't remove NAs for timeseries analysis (important to keep temporal scale)
 
-Cleaning data
+## Export data
 
 OCPW
 
@@ -177,42 +190,6 @@ write.csv(SD_levels_long_hist, "OCPW_alltime_level.csv", row.names= FALSE)
 
 #airport rain data
 write.csv(all_rainfall, "Rainfall_alltime.csv", row.names=FALSE)
-```
-
-IRWD
-
-```{r}
-
-#"water intake" is the amount of water taken into the marsh
-#total input each year
-
-
-```
-
-Salinity
-
-```{r}
-
-
-```
-
-Import tide data
-
-```{r}
-#install.packages("rtide", dependencies = TRUE)
-#install.packages("pak")
-#pak::pak("millerlp/rtide")
-library(rtide)
-
-
-
-newport_recent_tides <- rtide::tide_height(
-  "Newport Bay Entrance, Corona del Mar",
-  from = as.Date("2019-01-01"), to = as.Date("2026-11-03"),
-  minutes = 10L, tz = "America/Los_Angeles"
-)
-
-#minutes=60L
 ```
 
 Test tide graph
@@ -230,11 +207,4 @@ ggplot(data = newport_recent_tides, aes(x = DateTime, y = TideHeight)) +
 
 ```{r}
 write.csv(newport_recent_tides, "newport_tides2019_2026.csv", row.names=FALSE)
-```
-
-Import recent discharge/level data
-
-```{r}
-
-
 ```

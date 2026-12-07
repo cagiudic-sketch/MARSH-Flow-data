@@ -14,9 +14,9 @@ When you click the **Render** button a document will be generated that includes 
 
 ```{r}
 library(tidyverse)
-install.packages("xts")
+#install.packages("xts")
 library(xts)
-install.packages("forecast")
+#install.packages("forecast")
 library(forecast)
 ```
 
@@ -86,6 +86,54 @@ plot(levels_xts_64)
 #need to average by more so data can be forecasted out
 ```
 
+monthly_levels \|\>
+
+ggplot(aes(Date, Raw_level_ft)) +
+
+geom_vline(
+
+data = season_changes,
+
+aes(xintercept = Date, color = Season),
+
+linetype = "dashed", alpha = 0.7
+
+) +
+
+geom_line(color = "steelblue") +
+
+scale_color_manual(
+
+name = "Season starts",
+
+values = c("Wet Season" = "darkgreen", "Dry Season" = "darkorange")
+
+) +
+
+labs(
+
+y = "Water Level (ft)",
+
+x = "Year",
+
+title = "San Diego Creek Water Level Over Time"
+
+) +
+
+scale_x_date(
+
+date_labels = "%Y",
+
+date_breaks = "2 year",
+
+expand = c(0, 0)
+
+) +
+
+theme_linedraw() +
+
+theme(text = element_text(family = "serif"))
+
 ```{r}
 monthly_levels<- complete |> 
   mutate(Month= month(Date)) |> 
@@ -94,7 +142,82 @@ monthly_levels<- complete |>
   arrange(Year, Month) |> 
   mutate(Date= mdy(paste(Month, "-", 01, "-", Year)))
 
-monthly_levels |> ggplot(aes(Date, Raw_level_ft)) + geom_line()
+monthly_levels |> 
+  ggplot(aes(Date, Raw_level_ft)) + 
+  geom_line(color = "steelblue")+
+  labs(
+    y = "Water Level (ft)",
+    x= "Year",
+    title = ("San Diego Creek Water Level Over Time")
+  )+
+  scale_x_date(     
+    date_labels = "%Y", 
+    date_breaks = "2 year", 
+    expand = c(0, 0) )+
+  theme(text = element_text(family = "serif"))+
+  theme_linedraw()
+
+#Separate months into dry (May to October) and wet (November to April) seasons.
+monthly_levels<- monthly_levels |> 
+    mutate(
+    month_num = month(Date),
+    Season = case_when(
+      month_num %in% c(11, 12, 1, 2, 3, 4) ~ "Wet Season",
+      month_num %in% c(5, 6, 7, 8, 9, 10)  ~ "Dry Season",
+      TRUE ~ NA_character_
+    )
+  ) |> 
+  select(-month_num)
+
+#insert vertical lines indicating wet vs dry season each year
+library(lubridate)
+library(lubridate)
+
+
+
+monthly_levels <- monthly_levels |>
+  ungroup() |>
+  mutate(
+    period_start = floor(year(Date) / 5) * 5,
+    period = paste0(period_start, "-", period_start + 4)   # e.g. "2010-2014"
+  )
+
+season_changes <- monthly_levels |>
+  arrange(Date) |>
+  mutate(changed = Season != lag(Season)) |>
+  filter(changed %in% TRUE)
+
+monthly_levels |>
+  ggplot(aes(Date, Raw_level_ft)) +
+  geom_line(color = "steelblue") +
+  #geom_vline(
+   # data = season_changes,
+   # aes(xintercept = Date, color = Season),
+  #  linetype = "solid", linewidth = 0.5,   alpha = 0.6
+ # ) +
+  #scale_color_manual(
+    #name = "Season begins",
+    #values = c("darkorange", "darkgreen")   # alphabetical: 1st = Dry, 2nd = Wet
+ # ) +
+  labs(
+    y = "Water Level (ft)",
+    x = "Year",
+    title = "San Diego Creek Water Level Over Time"
+  ) +
+  scale_x_date(
+    date_labels = "%Y",
+    date_breaks = "2 year",
+    expand = c(0, 0)
+  ) +
+  theme_linedraw() +
+  theme(text = element_text(family = "serif"),
+        plot.title= element_text(hjust= 0.5)
+       # panel.grid.minor = element_blank(),
+       # panel.grid.major.x = element_blank()
+       )
+   # facet_wrap(~ period, scales = "free_x")
+
+
 ```
 
 Run models on monthly data
